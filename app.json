@@ -30,7 +30,13 @@
     "plugins": [
       "expo-status-bar",
       "expo-router",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       "expo-font",
       "expo-asset",
       [
