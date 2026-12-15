@@ -106,6 +106,7 @@ export default function Calculator() {
           settledZ={z}
           vw={vw}
           vh={vh}
+          width={machineW}
           calc={calc}
           sound={settings.sound}
           round2={settings.round2}

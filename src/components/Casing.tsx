@@ -4,6 +4,7 @@ import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-nativ
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import type { CalcState, Key } from '@/lib/calculator';
+import { plateScale, showsSolar } from '@/lib/plate';
 import { type Theme, fonts, gradient } from '@/theme';
 
 import { Keypad } from './Keypad';
@@ -17,6 +18,8 @@ interface Props {
   settledZ: number;
   vw: number;
   vh: number;
+  /** Width of the body. */
+  width: number;
   calc: CalcState;
   sound: boolean;
   round2: boolean;
@@ -35,7 +38,7 @@ const PAD_X = 14;
 const SLOT_OVERHANG = 9;
 
 /** The calculator body: printer slot, name plate, display and keys. Every size scales by z. */
-export function Casing({ theme: t, z, settledZ, vw, vh, calc, sound, round2, paper, onPress, onSettings, onTouchStart, onLayout, children }: Props) {
+export function Casing({ theme: t, z, settledZ, vw, vh, width, calc, sound, round2, paper, onPress, onSettings, onTouchStart, onLayout, children }: Props) {
   const body = useAnimatedStyle(() => ({
     marginTop: -6 * z.value,
     paddingTop: 12 * z.value,
@@ -52,10 +55,24 @@ export function Casing({ theme: t, z, settledZ, vw, vh, calc, sound, round2, pap
     marginLeft: paper.x - SLOT_OVERHANG - PAD_X * z.value,
   }));
   const spaced = useAnimatedStyle(() => ({ gap: 10 * z.value }));
-  const brand = useAnimatedStyle(() => ({ fontSize: 13.5 * z.value, letterSpacing: 1.4 * z.value }));
-  const model = useAnimatedStyle(() => ({ fontSize: 9 * z.value, letterSpacing: 1.6 * z.value, marginTop: 3 * z.value }));
-  const solar = useAnimatedStyle(() => ({ gap: 2 * z.value, padding: 2 * z.value, borderRadius: 3 * z.value }));
-  const cell = useAnimatedStyle(() => ({ width: 10 * z.value, height: 11 * z.value }));
+  // The name and solar panel shrink on narrow phones so the settings button always fits.
+  const hasSolar = showsSolar(width, PAD_X);
+  const brand = useAnimatedStyle(() => {
+    const s = plateScale(width, PAD_X, z.value, hasSolar);
+    return { fontSize: 13.5 * s, letterSpacing: 1.4 * s };
+  });
+  const model = useAnimatedStyle(() => {
+    const s = plateScale(width, PAD_X, z.value, hasSolar);
+    return { fontSize: 9 * s, letterSpacing: 1.6 * s, marginTop: 3 * s };
+  });
+  const solar = useAnimatedStyle(() => {
+    const s = plateScale(width, PAD_X, z.value, hasSolar);
+    return { gap: 2 * s, padding: 2 * s, borderRadius: 3 * s };
+  });
+  const cell = useAnimatedStyle(() => {
+    const s = plateScale(width, PAD_X, z.value, hasSolar);
+    return { width: 10 * s, height: 11 * s };
+  });
   const button = useAnimatedStyle(() => ({ minHeight: 36 * z.value, paddingHorizontal: 11 * z.value }));
   const buttonText = useAnimatedStyle(() => ({ fontSize: 12 * z.value, letterSpacing: 0.7 * z.value }));
 
@@ -89,23 +106,25 @@ export function Casing({ theme: t, z, settledZ, vw, vh, calc, sound, round2, pap
       />
 
       <Animated.View style={[styles.plate, spaced]}>
-        <View>
-          <Animated.Text allowFontScaling={false} style={[styles.brand, { color: t.casingInk }, brand]}>
+        <View style={styles.name}>
+          <Animated.Text numberOfLines={1} allowFontScaling={false} style={[styles.brand, { color: t.casingInk }, brand]}>
             CANDACECALC
           </Animated.Text>
-          <Animated.Text allowFontScaling={false} style={[styles.model, { color: t.casingSub }, model]}>
+          <Animated.Text numberOfLines={1} allowFontScaling={false} style={[styles.model, { color: t.casingSub }, model]}>
             P-1280 · 12 DIGIT PRINTING
           </Animated.Text>
         </View>
         <Animated.View style={[styles.plateRight, spaced]}>
-          <Animated.View style={[styles.solar, solar]}>
-            {[0, 1, 2, 3].map((i) => (
-              <Animated.View
-                key={i}
-                style={[{ borderRadius: 1, ...gradient('linear-gradient(160deg, #6b4a32, #2d1d14)') }, cell]}
-              />
-            ))}
-          </Animated.View>
+          {hasSolar && (
+            <Animated.View style={[styles.solar, solar]}>
+              {[0, 1, 2, 3].map((i) => (
+                <Animated.View
+                  key={i}
+                  style={[{ borderRadius: 1, ...gradient('linear-gradient(160deg, #6b4a32, #2d1d14)') }, cell]}
+                />
+              ))}
+            </Animated.View>
+          )}
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -140,7 +159,8 @@ const styles = StyleSheet.create({
   plate: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { fontFamily: fonts.key },
   model: { fontFamily: fonts.keySemi },
-  plateRight: { flexDirection: 'row', alignItems: 'center' },
+  name: { flexShrink: 1 },
+  plateRight: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
   solar: { flexDirection: 'row', backgroundColor: '#3a2e24' },
   settingsBox: { justifyContent: 'center' },
   settings: { fontFamily: fonts.keyBold },
