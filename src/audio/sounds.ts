@@ -1,5 +1,5 @@
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { type Key, isOp } from '@/lib/calculator';
 
@@ -75,6 +75,9 @@ function makeVoice(source: number): Voice {
 
 function rewind(v: Voice): void {
   v.rewound = false;
+  // On Android a finished player is still set to play, so seeking back would start it again,
+  // over and over. iOS and web stop by themselves at the end.
+  if (Platform.OS === 'android') v.player.pause();
   v.player
     .seekTo(0)
     .then(() => (v.rewound = true))
