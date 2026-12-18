@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useObserve } from 'expo-observe';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,6 +30,12 @@ export default function Calculator() {
   const t = themeFor(settings.finish);
   const insets = useSafeAreaInsets();
   const { width: vw, height: vh } = useWindowDimensions();
+
+  // This screen only mounts once fonts and the saved tape are loaded, so the keypad is usable now.
+  const { markInteractive } = useObserve();
+  useEffect(() => {
+    markInteractive();
+  }, [markInteractive]);
 
   // One handheld calculator on a desk: 93% of the space between 16px gutters, at most 428 wide.
   const gutter = Math.max(16, insets.left, insets.right);

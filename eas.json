@@ -4,7 +4,14 @@
   },
   "build": {
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "uploadSourceMaps": true,
+      "ios": {
+        "uploadDebugSymbols": true
+      },
+      "android": {
+        "uploadDebugSymbols": true
+      }
     }
   },
   "submit": {
